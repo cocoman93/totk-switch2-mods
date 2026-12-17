@@ -1,0 +1,7 @@
+# generated, and for picture sizes made from your own game files: never commit
+mods/
+romfs/
+*.img
+*.zs
+__pycache__/
+.DS_Store
