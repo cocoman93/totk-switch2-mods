@@ -16,7 +16,7 @@ TITLE = 'Tears of the Kingdom Switch 2 Edition 1.4.3'
 
 # New code goes into the zero padding between the end of .text and .rodata, one fixed range per mod, so that all of them can be used together
 PAD, PAD_END = 0x2c9b3a0, 0x2c9c000
-AT_DETAIL, AT_PICTURE, AT_LAYER, AT_GRASS, AT_SCALE = 0x2c9b3a0, 0x2c9b500, 0x2c9b6c0, 0x2c9b700, 0x2c9b960
+AT_DETAIL, AT_PICTURE, AT_LAYER, AT_GRASS, AT_SCALE, AT_SHARP = 0x2c9b3a0, 0x2c9b500, 0x2c9b6c0, 0x2c9b700, 0x2c9b960, 0x2c9b9a0
 NOP = 0xd503201f
 
 
@@ -30,7 +30,7 @@ def ldr_s(rt, rn, off): return 0xbd400000 | (off // 4) << 10 | rn << 5 | rt
 
 class Patch:
     """The words one mod writes. `old` is what the game has there, None for padding"""
-    def __init__(self, name, title): self.name, self.title, self.words = name, title, []
+    def __init__(self, name, title, restart=False): self.name, self.title, self.restart, self.words = name, title, restart, []
     def put(self, at, new, old, note=''): self.words.append((at, new, old, note))
     def block(self, at, words, limit, note):
         assert at >= PAD and at + 4 * len(words) <= limit <= PAD_END, (self.name, hex(at))
@@ -46,7 +46,8 @@ class Patch:
         line = lambda a, w: f'04000000 {a:08X} {w:08X}'
         on = [line(a, n) for a, n, old, _ in self.words if old is None] + [line(a, n) for a, n, old, _ in self.words if old is not None]
         off = [line(a, old) for a, _, old, _ in self.words if old is not None]
-        return '\n'.join([f'[{self.title} - on]', *on, '', f'[{self.title} - off]', *off, ''])
+        title = self.title + (' (restart the game)' if self.restart else '')   # the game reads these once at its start
+        return '\n'.join([f'[{title} - on]', *on, '', f'[{title} - off]', *off, ''])
 
 
 # ---- Full resolution at all times. The game's controller asks one function for a lower size step; its answer falls through to "none" instead of returning
@@ -61,7 +62,7 @@ def render_scale(percent):
     p, at, back = Patch(f'render-scale-{percent}', f'Render scale {percent}%'), AT_SCALE, 0x8682c8
     code = [0x1e240840, 0x1e250861, *movw(9, bits(percent / 100)), 0x1e270126,   # fmul s0,s2,s4; fmul s1,s3,s5; s6 = scale
             0x1e260800, 0x1e260821, 0x1e241006, 0x1e270104]                      # fmul s0,s0,s6; fmul s1,s1,s6; fmov s6,#8.0; fmov s4,w8
-    p.block(at, code + [b(at + 4 * len(code), back)], PAD_END, 'both sides of the view x the scale')
+    p.block(at, code + [b(at + 4 * len(code), back)], AT_SHARP, 'both sides of the view x the scale')
     p.put(0x8682b8, b(0x8682b8, at), 0x1e240840, 'b stub')
     return p
 
@@ -93,6 +94,23 @@ def grass_distance(times):
         t, at = load & 31, AT_GRASS + 24 * i
         p.block(at, [load, 0x3c9f0fff, 0x1e201000 | imm8 << 13 | 31, 0x1e201800 | 31 << 16 | t << 5 | t, 0x3cc107ff, b(at + 20, site + 4)], AT_SCALE, f's{t} / {times}')
         p.put(site, b(site, at), load, 'b stub')
+    return p
+
+
+# ---- Sharper textures: the function that builds the engine's samplers loads a detail bias from the sampler's description (x24) just before it passes it on. A lower bias
+# picks finer versions of a texture. Only samplers for surface textures get it: they repeat, filter linearly and have mip levels, without depth comparison or min / max.
+# The others must keep theirs: with a bias on every linear sampler, images read at a set blur level changed too and shadows turned brown
+SHARP = {'sharper': (0xe0, -0.5), 'sharpest': (0xf0, -1.0)}   # fmov's encoding, the bias
+def textures(how):
+    (imm8, bias), site, load = SHARP[how], 0x2fabf8, 0xbd401b00
+    p = Patch(f'textures-{how}', f'Textures {how}', restart=True)
+    code = [load, 0xb9401f10, 0x72101e1f, 'eq', 0x12085e10, *movw(17, 0x01000101), 0x6b11021f, 'ne',   # s0 = bias; a mip filter; mag and min filter linear, repeats
+            0x79404f10, 'bit0', 0x39409310, 'set',                                                     # no comparison; no min / max
+            0x2d420b01, 0x1e2703e3, 0x1e236821, 0x1e212040, 'le', 0x1e201001 | imm8 << 13, 0x1e212800]   # a level range above max(lowest, 0): s0 += bias
+    end, jump = len(code), {'ne': 0x54000001, 'eq': 0x54000000, 'le': 0x5400000d, 'set': 0x35000010, 'bit0': 0x37000010}   # every skip lands on the branch back
+    code = [jump[w] | (end - i) << 5 if isinstance(w, str) else w for i, w in enumerate(code)]
+    p.block(AT_SHARP, code + [b(AT_SHARP + 4 * end, site + 4)], PAD_END, f'surface textures: detail bias {bias}')
+    p.put(site, b(site, AT_SHARP), load, 'b stub')
     return p
 
 
@@ -169,7 +187,8 @@ def sarc_member(d, want):
     sys.exit('the pack does not hold the resolution settings')
 
 
-CODE = lambda: [full_resolution(), render_scale(75), render_scale(50), model_detail(2), model_detail(4), grass_distance(1.5), grass_distance(2)]
+CODE = lambda: [full_resolution(), render_scale(75), render_scale(50), model_detail(2), model_detail(4), grass_distance(1.5), grass_distance(2),
+                textures('sharper'), textures('sharpest')]
 
 
 def write(p, out):

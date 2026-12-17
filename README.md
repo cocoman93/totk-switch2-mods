@@ -11,6 +11,7 @@ Mods for **The Legend of Zelda: Tears of the Kingdom - Nintendo Switch 2 Edition
 | `render-scale-75`, `render-scale-50` | Renders the 3D picture smaller, the HUD stays sharp | faster |
 | `model-detail-2x`, `model-detail-4x` | Detailed models stay visible 2 or 4 times as far | more GPU work outdoors |
 | `grass-1.5x`, `grass-2x` | Grass reaches 1.5 or 2 times as far | more GPU work in fields |
+| `textures-sharper`, `textures-sharpest` | Ground, rock and other surface textures keep more detail. Fine patterns can shimmer more in motion | hardly any |
 
 Use at most one mod of each kind. Different kinds work together.
 
@@ -43,7 +44,7 @@ A picture size also needs its RomFS folder when the game starts. Put this line i
 DM_ROMFS_OVERLAY=<full path>/mods/picture-3840x2160/romfs
 ```
 
-To switch mods on and off while playing (Mac only), copy `mods/cheats/6FC84352F8FF2990.txt` to `~/Library/Application Support/nxnative/0400F2C0115B6001/cheats/` instead and use the **Cheats** menu. Picture sizes cannot be switched this way.
+To switch mods on and off while playing (Mac only), copy `mods/cheats/6FC84352F8FF2990.txt` to `~/Library/Application Support/nxnative/0400F2C0115B6001/cheats/` instead and use the **Cheats** menu. Picture sizes cannot be switched this way, and the texture mods change only after you restart the game.
 
 ## Credits
 
