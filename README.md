@@ -1,41 +1,51 @@
 # Tears of the Kingdom (Switch 2 Edition): picture mods
 
-Mods for **The Legend of Zelda: Tears of the Kingdom - Nintendo Switch 2 Edition, version 1.4.3** (title `0400F2C0115B6001`, build `6FC84352F8FF2990`). They use the formats Atmosphère and [nxnative](https://github.com/seedds/nxnative) already read: `.pchtxt` code patches, a RomFS folder and a cheat file. Other versions of the game are not supported; the build ID in each file keeps it from being applied to them.
+Sharper, farther, wider: picture mods for **The Legend of Zelda: Tears of the Kingdom - Nintendo Switch 2 Edition, version 1.4.3**, made and tested with [nxnative](https://github.com/seedds/nxnative) on a Mac.
+
+![Link on a sky island, original and full resolution](docs/img/full-resolution-link.jpg)
+
+Link on a sky island, enlarged 2 times. Left: the original at a moment when it had lowered its resolution. Right: the `full-resolution` mod.
+
+Click a mod for before and after pictures, tips and how it works.
 
 | Mod | What it does | Cost |
 |---|---|---|
-| `picture-3840x2160` | Renders the docked game in real 4K instead of 1440p | about 2.25 times the pixels |
-| `picture-3360x1440` | 21:9: more to see left and right | about 1.3 times the pixels |
-| `picture-2560x1600` | 16:10: more to see above and below | about 1.1 times the pixels |
-| `full-resolution` | The game never lowers its resolution. Without it, the picture can switch between sharp and blurry | slower in heavy scenes |
-| `render-scale-75`, `render-scale-50` | Renders the 3D picture smaller, the HUD stays sharp | faster |
-| `model-detail-2x`, `model-detail-4x` | Detailed models stay visible 2 or 4 times as far | more GPU work outdoors |
-| `grass-1.5x`, `grass-2x` | Grass reaches 1.5 or 2 times as far | more GPU work in fields |
-| `textures-sharper`, `textures-sharpest` | Ground, rock and other surface textures keep more detail. Fine patterns can shimmer more in motion | hardly any |
+| [`full-resolution`](docs/full-resolution.md) | The game never lowers its resolution. **Start with this one** | slower in heavy scenes |
+| [`picture-3840x2160`](docs/picture-4k.md) | Real 4K instead of 1440p in docked mode | 2.25 times the pixels |
+| [`textures-sharper`, `textures-sharpest`](docs/textures.md) | Rock, ground and cloth keep their detail further away | hardly any |
+| [`grass-1.5x`, `grass-2x`](docs/grass.md) | Grass reaches 1.5 or 2 times as far | more work in fields |
+| [`picture-3360x1440`, `picture-2560x1600`](docs/picture-shapes.md) | 21:9 and 16:10: see more of the world | 1.3 and 1.1 times the pixels |
+| [`render-scale-75`, `render-scale-50`](docs/render-scale.md) | Draws the 3D picture smaller, the HUD stays sharp. Use it with `full-resolution` | less work for the graphics chip |
+| [`model-detail-2x`, `model-detail-4x`](docs/model-detail.md) | Detailed models stay visible further away (barely noticeable) | none |
 
 Use at most one mod of each kind. Different kinds work together.
 
-With 21:9 and 16:10 the HUD, the map and the menus keep their 16:9 shape in the middle of the picture. At 21:9 you can see leftover edges beside the map.
+They only fit version 1.4.3 (title `0400F2C0115B6001`, build `6FC84352F8FF2990`). The build ID in each file keeps it from being applied to another version.
 
-Tested on an M4 Max with nxnative `f7e37e30a` (2026-12-16): all of these ran at 60 fps on a sky island. Not tested: handheld mode, iPhone and iPad, slower Macs, a real Switch 2.
+Tested on an Apple M4 Max in docked mode. Most of them run at 60 fps there; 4K is at the limit and has drops. Not tested: handheld mode, iPhone and iPad, slower Macs, a real Switch 2. More about the tests: [how the pictures were made](docs/how-the-pictures-were-made.md).
 
 ## Make the mods
 
-You need Python 3. The picture sizes also need your own dump of the game, a checkout of nxnative and two packages (`python3 -m pip install zstandard lz4`).
+You need Python 3. The picture sizes also need your own dump of the game, a copy of the nxnative source folder and two packages (`python3 -m pip install zstandard lz4`).
 
 ```bash
 python3 totkmods.py code --out mods
 python3 totkmods.py picture 3840x2160 --romfs <RomFS.img> --nxnative <nxnative folder> --out mods
 ```
 
-`picture` takes any size from 1.2:1 to 2.5:1. It writes changed copies of two game files into the mods folder: those are for you only, do not share them. After an nxnative build, `RomFS.img` is in `<title ID>_build/extract/v0/`.
+`picture` takes any shape between 1.2:1 and 2.5:1, from 1280 to 7680 pixels wide, if both numbers can be divided by 8. It writes changed copies of two game files into the mods folder: those are for you only, do not share them. After an nxnative build, `RomFS.img` is in `<title ID>_build/extract/v0/`.
 
 ## Use them in nxnative
 
-Code patches are built into the app. Give the packing script each mod's `exefs` folder:
+**The easy way (Mac):** copy `mods/cheats/6FC84352F8FF2990.txt` to `~/Library/Application Support/nxnative/0400F2C0115B6001/cheats/` (create the `cheats` folder if it is missing). Start the game and switch the mods on and off in the **Cheats** menu while you play. The texture mods change only after you restart the game. Picture sizes cannot be switched this way.
+
+**Built into the app:** run the packing script in your nxnative folder, with one `--exefs-patches` for each mod.
 
 ```bash
-python3 scripts/build_ipa_from_nsp.py --platform mac-app --exefs-patches mods/picture-3840x2160/exefs "<game>.nup"
+python3 scripts/build_ipa_from_nsp.py --platform mac-app \
+  --exefs-patches "<full path>/mods/picture-3840x2160/exefs" \
+  --exefs-patches "<full path>/mods/full-resolution/exefs" \
+  "<game>.nup"
 ```
 
 A picture size also needs its RomFS folder when the game starts. Put this line into `~/Library/Application Support/nxnative/0400F2C0115B6001/env.txt`:
@@ -44,7 +54,7 @@ A picture size also needs its RomFS folder when the game starts. Put this line i
 DM_ROMFS_OVERLAY=<full path>/mods/picture-3840x2160/romfs
 ```
 
-To switch mods on and off while playing (Mac only), copy `mods/cheats/6FC84352F8FF2990.txt` to `~/Library/Application Support/nxnative/0400F2C0115B6001/cheats/` instead and use the **Cheats** menu. Picture sizes cannot be switched this way, and the texture mods change only after you restart the game.
+Using something other than nxnative? See [other platforms](docs/other-platforms.md).
 
 ## Credits
 

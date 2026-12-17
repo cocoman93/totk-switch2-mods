@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Picture mods for The Legend of Zelda: Tears of the Kingdom - Nintendo Switch 2 Edition 1.4.3, in the formats Atmosphere and nxnative already read.
+"""Picture mods for The Legend of Zelda: Tears of the Kingdom - Nintendo Switch 2 Edition 1.4.3, as code patches, a cheat file and changed game data.
 
     totkmods.py picture 3840x2160 --romfs <RomFS.img> --nxnative <checkout> --out <mods folder>
-    totkmods.py code --out <mods folder>        every code-only mod, as .pchtxt patches and as one cheat file
+    totkmods.py code --out <mods folder>        every code-only mod, as .pchtxt and .ips patches and as one cheat file
     totkmods.py check <main image>              compare every patched address with the game's own code
 
 `code` needs no game file. `picture` reads two data files from your own dump and writes changed copies; do not share those copies.
@@ -40,6 +40,15 @@ class Patch:
     def pchtxt(self):
         out = [f'// {TITLE}: {self.title}', f'@nsobid-{BUILD}', '@flag offset_shift 0x100', '@enabled']
         return '\n'.join(out + [f'{a:08X} {struct.pack("<I", n).hex().upper()}' + (f'  // {t}' if t else '') for a, n, _, t in self.words]) + '\n'
+
+    def ips(self):
+        """The same words as an IPS32 file, which Atmosphere reads itself: offsets count from the NSO header (0x100), one record per run of neighbouring words"""
+        out, runs = b'IPS32', []
+        for a, n, _, _ in sorted(self.words):
+            if runs and runs[-1][0] + len(runs[-1][1]) == a: runs[-1][1] += struct.pack('<I', n)
+            else: runs.append([a, bytearray(struct.pack('<I', n))])
+        for a, d in runs: out += struct.pack('>IH', a + 0x100, len(d)) + bytes(d)
+        return out + b'EEOF'
 
     def cheat(self):
         """An on / off pair. New code is written before the branches that lead to it; off puts the game's own words back and leaves the padding"""
@@ -193,6 +202,7 @@ CODE = lambda: [full_resolution(), render_scale(75), render_scale(50), model_det
 
 def write(p, out):
     f = Path(out) / p.name / 'exefs' / f'{p.name}.pchtxt'; f.parent.mkdir(parents=True, exist_ok=True); f.write_text(p.pchtxt()); print(f)
+    f = Path(out) / p.name / 'ips' / f'{BUILD.upper()}.ips'; f.parent.mkdir(parents=True, exist_ok=True); f.write_bytes(p.ips())   # its own folder: a tool that reads both would apply it twice
 
 
 def main():
