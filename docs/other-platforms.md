@@ -14,7 +14,7 @@ They only fit the Switch 2 Edition, version 1.4.3. The Switch 1 version of the g
 | `mods/<mod>/ips/6FC84352F8FF29908D3E708F11BE183A.ips` | IPS32 patch with the same bytes | Atmosphère |
 | `mods/cheats/6FC84352F8FF2990.txt` | Atmosphère cheat file with on and off switches | nxnative, Atmosphère |
 
-Picture sizes also need a `romfs` folder with two changed data files. The generator makes them from your own copy of the game.
+Picture sizes and `shadows-better` also need a `romfs` folder with changed data files. The generator makes them from your own copy of the game.
 
 Use either the `.pchtxt` or the `.ips` file of a mod, not both.
 

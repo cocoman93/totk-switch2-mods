@@ -16,7 +16,7 @@ Most pairs show the same moment of the game, once without and once with the mod.
 The game was played once, and the button presses were recorded. Replaying them normally never gives the same picture twice: the wind, the clouds and the characters end up somewhere else. So these pairs were made with a special build of nxnative that replays a recording exactly, down to the same frame ([how it works](https://github.com/seedds/nxnative/issues/4025)). It is not part of the normal nxnative.
 
 - **Grass, model detail, render scale:** the replay was stopped one second before the picture, the mod was switched on, and the game went on to the same frame. Everything that differs comes from the mod.
-- **Textures and 4K** have to be on from the start. Their pairs show the same recording at the same frame number. Moving things, such as cloth, leaves or companions, can look different, and the view can be a few pixels off.
+- **Textures, shadows and 4K** have to be on from the start. Their pairs show the same recording at the same frame number. Moving things, such as cloth, leaves or companions, can look different, and the view can be a few pixels off.
 - **Full resolution, 21:9 and 16:10** are pictures from normal play in the normal nxnative, taken at the same spot at almost the same time of day. Clouds and plants differ a little.
 
 Two replays without any change differ in up to about 250 of 8.3 million pixels. Differences of that size mean nothing.
@@ -25,8 +25,8 @@ Two replays without any change differ in up to about 250 of 8.3 million pixels. 
 
 Yes. On top of the replays, the mods were tried in the normal nxnative (version `f7e37e30a`, 2026-12-16):
 
-- **Built into the app,** with the map and the menu opened: 4K, 21:9, 16:10, full resolution, 2x grass, 2x model detail and the sharpest textures.
-- **In the Cheats menu:** all mods except the picture sizes, switched on and off.
+- **Built into the app,** with the map and the menu opened: 4K, 21:9, 16:10, full resolution, 2x grass, 2x model detail, the sharpest textures and the better shadows.
+- **In the Cheats menu:** all mods except the picture sizes and `shadows-better`. The shadows were switched on before the start, the others on and off while playing.
 
 None of them crashed. Most ran at 60 fps; the page of each mod says where that is not the whole story.
 
